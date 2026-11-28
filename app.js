@@ -158,16 +158,45 @@ function localizeNumber(value) { return Number(value || 0).toLocaleString("en-IN
 function isToday(date) { return new Date(date).toDateString() === new Date().toDateString(); }
 function renderDashboard() {
   const entries = getEntries();
-  const today = entries.filter((row) => isToday(row.created_at || row.createdAt));
-  const sales = today.filter(row => row.action === "sale").reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const collected = today.filter(row => row.action === "credit_payment").reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const seededSales = !entries.length && !userSession ? Number(localStorage.getItem("dukaan-dost-sales") || 8450) : sales;
-  $("#salesTotal").textContent = formatMoney(seededSales);
-  $("#collectedTotal").textContent = formatMoney(collected);
+  const today = entries.filter(row => isToday(row.created_at || row.createdAt));
+  const sum = (rows, action) => rows.filter(row => row.action === action).reduce((total, row) => total + Number(row.amount || 0), 0);
+  const salesRows = today.filter(row => row.action === "sale" || row.action === "credit");
+  const sales = salesRows.reduce((total, row) => total + Number(row.amount || 0), 0);
+  const creditBalance = Math.max(0, sum(entries, "credit") - sum(entries, "credit_payment"));
+  const payments = sum(today, "credit_payment");
+  const suppliers = sum(today, "supplier_payment");
+  const expenses = sum(today, "expense");
+  $("#salesTotal").textContent = formatMoney(sales);
+  $("#salesCount").textContent = `${salesRows.length} ${salesRows.length === 1 ? "sale" : "sales"} today`;
+  $("#creditOutstanding").textContent = formatMoney(creditBalance);
+  $("#collectedTotal").textContent = formatMoney(payments);
+  $("#paymentCount").textContent = `${today.filter(row => row.action === "credit_payment").length} payments today`;
+  $("#supplierTotal").textContent = formatMoney(suppliers);
+  $("#supplierCount").textContent = `${today.filter(row => row.action === "supplier_payment").length} payments today`;
+  $("#expenseTotal").textContent = formatMoney(expenses);
+  $("#expenseCount").textContent = `${today.filter(row => row.action === "expense").length} expenses today`;
+  $("#todayDate").innerHTML = `<span>▦</span> ${new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} <b>Today</b>`;
+
   const list = $("#recordsList");
   if (list) {
     const recent = entries.slice(0, 8);
-    list.innerHTML = recent.length ? recent.map(row => `<article class="record-row"><span class="record-type">${escapeHTML(actionLabel(row.action))}</span><span class="record-transcript">${escapeHTML(row.transcript || "")}</span><strong>${formatMoney(row.amount)}</strong><time>${new Date(row.created_at || row.createdAt).toLocaleDateString()}</time></article>`).join("") : '<p class="empty-records">Your confirmed updates will appear here.</p>';
+    $("#activityCount").textContent = `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
+    list.innerHTML = recent.length ? recent.map(row => `<article class="record-row"><span class="record-type">${escapeHTML(actionLabel(row.action))}</span><span class="record-transcript">${escapeHTML(row.transcript || "")}</span><strong>${formatMoney(row.amount)}</strong><time>${new Date(row.created_at || row.createdAt).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</time></article>`).join("") : '<p class="empty-records">Your confirmed updates will appear here.</p>';
+  }
+  const stockItems = $("#stockItems");
+  if (stockItems) {
+    const stockRows = entries.filter(row => row.action === "stock").slice(0, 4);
+    stockItems.innerHTML = stockRows.length ? stockRows.map(row => `<div class="stock-update"><span class="stock-dot">▦</span><span>${escapeHTML(row.transcript || "Stock updated")}</span><time>${new Date(row.created_at || row.createdAt).toLocaleDateString([], { day: "numeric", month: "short" })}</time></div>`).join("") : '<p class="empty-records">Stock updates you confirm will appear here.</p>';
+  }
+  const chart = $("#salesChart");
+  if (chart) {
+    const days = Array.from({ length: 7 }, (_, index) => { const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() - (6 - index)); return day; });
+    const values = days.map(day => entries.filter(row => {
+      const stamp = new Date(row.created_at || row.createdAt);
+      return (row.action === "sale" || row.action === "credit") && stamp.toDateString() === day.toDateString();
+    }).reduce((total, row) => total + Number(row.amount || 0), 0));
+    const max = Math.max(...values, 1);
+    chart.innerHTML = days.map((day, index) => `<div class="sales-bar-column" title="${escapeHTML(day.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" }))}: ${formatMoney(values[index])}"><div class="sales-bar-value">${values[index] ? formatMoney(values[index]) : ""}</div><div class="sales-bar-track"><i style="height:${values[index] ? Math.max(8, values[index] / max * 100) : 3}%"></i></div><span>${day.toLocaleDateString([], { weekday: "short" })}</span></div>`).join("");
   }
 }
 function actionLabel(action) { return ({ sale: "Sale", stock: "Stock", credit: "Udhaar", credit_payment: "Payment received", supplier_payment: "Supplier payment", expense: "Expense", summary: "Summary" })[action] || "Shop update"; }
@@ -175,13 +204,13 @@ function escapeHTML(value) { return String(value).replace(/[&<>"']/g, ch => ({ "
 function showSummary() {
   const entries = getEntries().filter(row => isToday(row.created_at || row.createdAt));
   const total = (type) => entries.filter(row => row.action === type).reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const summary = `Today: ${entries.length} confirmed updates. Sales ${formatMoney(total("sale"))}; customer payments received ${formatMoney(total("credit_payment"))}; supplier payments ${formatMoney(total("supplier_payment"))}; expenses ${formatMoney(total("expense"))}.`;
+  const salesAndCredit = total("sale") + total("credit");
+  const summary = `Today: ${entries.length} confirmed updates. Sales, including udhaar ${formatMoney(salesAndCredit)}; customer payments received ${formatMoney(total("credit_payment"))}; supplier payments ${formatMoney(total("supplier_payment"))}; expenses ${formatMoney(total("expense"))}.`;
   openModal("summary"); $("#entryInput").value = summary; $("#entryInput").readOnly = true;
   $("#modalHelp").textContent = "Based on the records saved for today.";
   $("#reviewEntry").closest(".modal-buttons").hidden = true; $("#reviewBox").hidden = false;
   $("#reviewText").textContent = summary; $("#confirmButtons").hidden = true; speak(summary);
 }
-$(".bottom-grid").insertAdjacentHTML("beforebegin", '<section class="panel records-panel"><div class="panel-heading"><div><h3>Recent shop records</h3><p>Confirmed sales, stock updates, payments and expenses.</p></div></div><div id="recordsList" class="records-list" aria-live="polite"><p class="empty-records">Your confirmed updates will appear here.</p></div></section>');
 function fillLanguageSelect(select, selected) {
   for (const [code, native, english] of LANGUAGES) { const option = document.createElement("option"); option.value = code; option.textContent = `${native} · ${english}`; select.append(option); }
   select.value = selected;
