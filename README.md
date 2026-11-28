@@ -12,6 +12,8 @@ python3 -m http.server 8000
 
 Voice input and spoken replies use the browser's Web Speech APIs. Availability, recognition quality, accent handling, and language coverage vary by browser, device, and operating system. Typed entry is always available. Browser speech does not provide a guaranteed service level for any listed language.
 
+The assistant uses built-in phrase matching to identify common shop updates (sales, stock, udhaar and payments, supplier payments, expenses, and daily-summary questions) in English and several Indian languages. It extracts amounts and common quantities, then shows the interpreted entry for review and asks before saving. This is a lightweight rules-based helper, not a machine-learning model trained on shop conversations. It does not learn from user records, and it may misunderstand unfamiliar phrases; check the read-back before confirming. No AI service or external model is called.
+
 ## Language settings
 
 Voice language and interface language are separate settings saved in this browser. The voice selector offers English and all 22 languages in the Constitution of India's Eighth Schedule. The interface selector offers those same choices and sets RTL direction for Urdu, Kashmiri, and Sindhi. Navigation and several common action labels are translated in the included dictionaries. Other screen copy falls back to English where a translation is not yet available; contributions to complete the remaining copy are welcome.

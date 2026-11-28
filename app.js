@@ -31,8 +31,16 @@ function readLocalEntries() {
 }
 function formatMoney(value) { return "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 function parseAmount(text) {
-  const m = text.match(/(?:₹|rs\.?\s?|rupees?\s*)([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:rupees?|rs\.?)/i);
-  return m ? Number((m[1] || m[2]).replaceAll(",", "")) : 0;
+  const patterns = [
+    /(?:₹|rs\.?\s?|rupees?\s*)([\d,]+(?:\.\d{1,2})?)/i,
+    /([\d,]+(?:\.\d{1,2})?)\s*(?:rupees?|rs\.?|ரூபாய்|ரூபா|రూపాయలు?|रुपये?|रुपए|টাকা|টাকা|રૂપિયા|ರೂಪಾಯಿ|रुपये|روپے|روپيا)/iu,
+    /\b(?:for|at|worth|total|amount|bill(?: of)?|₹)\s*([\d,]+(?:\.\d{1,2})?)\b/i
+  ];
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) return Number(match[1].replaceAll(",", ""));
+  }
+  return 0;
 }
 function getEntries() { return userSession ? cloudEntries : savedEntries; }
 function speak(message) {
@@ -55,6 +63,7 @@ function setAction(action) {
 }
 function openModal(action) {
   setAction(action);
+  pendingClarification = false;
   $("#entryInput").value = ""; $("#entryInput").readOnly = false;
   $("#reviewBox").hidden = true; $("#confirmButtons").hidden = true;
   $("#clarificationBox").hidden = true; $("#modalStatus").textContent = "";
@@ -69,6 +78,9 @@ function closeModal() {
 function makeReview() {
   const text = $("#entryInput").value.trim();
   if (!text) { $("#modalStatus").textContent = "Please say or type an update first."; return; }
+  currentAction = detectIntent(text, currentAction);
+  if (currentAction === "summary") { showSummary(); return; }
+  setAction(currentAction);
   const amountRequired = ["sale", "credit", "supplier", "expense"].includes(currentAction);
   if (amountRequired && !parseAmount(text) && !pendingClarification) {
     pendingClarification = true;
@@ -91,22 +103,50 @@ function makeReview() {
     pendingClarification = false; $("#clarificationBox").hidden = true;
   }
   const finalText = $("#entryInput").value.trim();
-  $("#modalStatus").textContent = ""; $("#reviewText").textContent = finalText;
+  const details = inferDetails(finalText);
+  const interpretedAction = inferAction(currentAction, finalText);
+  const reviewLines = [
+    `Type: ${actionLabel(interpretedAction)}`,
+    details.amount ? `Amount: ${formatMoney(details.amount)}` : "",
+    details.party ? `Person / supplier: ${details.party}` : "",
+    details.item ? `Item: ${details.item}` : "",
+    details.quantity ? `Quantity: ${details.quantity}` : "",
+    `Heard: ${finalText}`
+  ].filter(Boolean);
+  $("#modalStatus").textContent = ""; $("#reviewText").textContent = reviewLines.join(" · ");
   $("#reviewBox").hidden = false; $("#confirmButtons").hidden = false;
   $("#reviewEntry").closest(".modal-buttons").hidden = true;
   speak(`I heard: ${finalText}. Is that correct?`);
 }
 function inferDetails(text) {
   const amount = parseAmount(text);
-  const party = text.match(/(?:from|to|paid|received from|customer|supplier)\s+([\p{L}][\p{L}\s'-]{1,35})/iu)?.[1]?.trim() || null;
-  const item = text.match(/(?:of|for|add|sold|bought)\s+([\p{L}][\p{L}\s'-]{1,35})/iu)?.[1]?.trim() || null;
-  const quantity = text.match(/\b(\d+(?:\.\d+)?)\s*(kg|kgs|g|gram|grams|l|litre|litres|liter|liters|bottles?|packets?|pieces?|pcs?)\b/i);
+  const party = text.match(/(?:from|to|paid(?:\s+to)?|received from|customer|supplier|for|க்கு|கிட்ட|से|को|ને|નુ|కు|వద్ద|প্রতি|কাছে|سے|کو)\s+([\p{L}][\p{L}\s'-]{1,35})/iu)?.[1]?.trim() || null;
+  const item = text.match(/(?:of|for|add|sold|bought|item|product|சரக்கு|பொருள்|விற்ற|வாங்கிய|की|का|के|को|వస్తువు|అమ్మిన|కొన్న|পণ্য|পণ্যটি|वस्तु|ચીજ|वस्तू)\s+([\p{L}][\p{L}\s'-]{1,35})/iu)?.[1]?.trim() || null;
+  const quantity = text.match(/\b(\d+(?:\.\d+)?)\s*(kg|kgs|g|gram|grams|l|litre|litres|liter|liters|bottles?|packets?|pieces?|pcs?|boxes?|பாக்கெட்|கிலோ|கிராம்|லிட்டர்|குடுவை|కిలోలు?|గ్రాములు?|లీటర్లు?|पैकेट|किलो|ग्राम)\b/iu);
   return { amount, party, item, quantity: quantity ? quantity[0] : null };
 }
+const INTENT_PATTERNS = {
+  summary: /(\b(summary|how much (?:did i )?sell|today'?s sales|sales today|show (?:me )?(?:today|my) (?:summary|sales)|total today)\b|இன்றைய (?:விற்பனை|சுருக்கம்)|இன்று எவ்வளவு|இன்றைய மொத்தம்|आज की (?:बिक्री|कमाई|रिपोर्ट)|आज कितना|ఈ రోజు (?:అమ్మకాలు|సారాంశం)|ఈరోజు ఎంత|আজকের (?:বিক্রি|হিসাব)|আজ কত)/iu,
+  supplier: /(\b(supplier|wholesaler|vendor|distributor|supplier payment|paid supplier)\b|சப்ளையர்|விநியோகஸ்தர்|சரக்கு கொடுத்தவர்|సరఫరాదారు|హోల్‌సేల్|आपूर्तिकर्ता|थोक विक्रेता|সরবরাহকারী|પુરવઠાકાર|ಪೂರೈಕೆದಾರ|سپلائر)/iu,
+  expense: /(\b(expense|spent|shop cost|electricity bill|rent|transport cost|shop bill)\b|செலவு|செலவானது|மின்சார கட்டணம்|வாடகை|दुकान का खर्च|बिजली बिल|किराया|ఖర్చు|కరెంటు బిల్లు|ఖర్చయింది|খরচ|বিদ্যুৎ বিল|খরচ হয়েছে|ખર્ચ|ખર્ચો|ಖರ್ಚು|خرچ|بجلی کا بل)/iu,
+  stock: /(\b(stock|inventory|restock|low stock|running low|add (?:stock|\d+)|new delivery|received (?:stock|goods))\b|இருப்பு|ஸ்டாக்|தீர்ந்து|குறைந்து|சரக்கு வந்தது|சரக்கு சேர்க்க|స్టాక్|నిల్వ|తక్కువగా ఉంది|సరుకు వచ్చింది|स्टॉक|माल आया|कम पड़ रहा|মজুত|স্টক|পণ্য এসেছে|স্টক কম|જથ્થો|માલ આવ્યો|ಸಂಗ್ರಹ|ಸ್ಟಾಕ್)/iu,
+  creditPayment: /(\b(paid back|paid towards|payment received|collected (?:the )?(?:money|payment|dues)|repaid|settled dues)\b|பணம் கட்டினார்|பணம் செலுத்தினார்|கடன் திருப்பி|பாக்கி கொடுத்தார்|भुगतान मिला|पैसे वापस|उधार चुकाया|బాకీ చెల్లించాడు|డబ్బు కట్టారు|చెల్లింపు వచ్చింది|বাকি দিল|টাকা পেলাম|ਬਕਾਇਆ ਦਿੱਤਾ)/iu,
+  credit: /(\b(udhaar|credit|on account|customer due|customer owes|baki|baaki)\b|கடன்|உதார்|பாக்கி|உதாராக|उधार|बाकी|باقی|ادھار|బాకీ|అప్పు|বাকি|ઉધાર|બાકી|ಸಾಲ|ಉಧಾರ)/iu,
+  sale: /(\b(sale|sold|sale of|customer bought|customer took|cash sale)\b|விற்பனை|விற்றேன்|விற்றார்|வாங்கினார்|அம்மின|అమ్మకం|అమ్మాను|అమ్మారు|కొన్నారు|বিক্রি|বেচলাম|বিক্রি হলো|વેચાણ|વેચ્યું|ಮಾರಾಟ|ಮಾರಿದೆ|فروخت)/iu
+};
+function detectIntent(text, fallback = "sale") {
+  if (INTENT_PATTERNS.summary.test(text)) return "summary";
+  if (INTENT_PATTERNS.supplier.test(text)) return "supplier";
+  if (INTENT_PATTERNS.expense.test(text)) return "expense";
+  if (INTENT_PATTERNS.stock.test(text)) return "stock";
+  if (INTENT_PATTERNS.creditPayment.test(text)) return "credit";
+  if (INTENT_PATTERNS.credit.test(text)) return "credit";
+  if (INTENT_PATTERNS.sale.test(text)) return "sale";
+  return fallback;
+}
 function inferAction(action, text) {
-  const lower = text.toLocaleLowerCase();
-  if (action === "credit" && /(paid|payment|received|जमा|भुगतान|பணம்|చెల్లించ)/i.test(lower)) return "credit_payment";
-  if (action === "sale" && /(udhaar|credit|on account|বাকি|उधार|ઉધાર|கடன்|బాకీ)/i.test(lower)) return "credit";
+  if (action === "credit" && INTENT_PATTERNS.creditPayment.test(text)) return "credit_payment";
+  if (action === "sale" && INTENT_PATTERNS.credit.test(text)) return "credit";
   return actionType[action];
 }
 async function saveEntry() {
@@ -143,7 +183,11 @@ function beginListen(target = "main") {
     let words = ""; for (let i = event.resultIndex; i < event.results.length; i++) words += event.results[i][0].transcript;
     if (listenTarget === "main") $("#transcript").textContent = words; else $("#entryInput").value = words;
     if (event.results[event.results.length - 1].isFinal) {
-      if (listenTarget === "main") { openModal("sale"); $("#entryInput").value = words; }
+      if (listenTarget === "main") {
+        const action = detectIntent(words, "sale");
+        if (action === "summary") showSummary();
+        else { openModal(action); $("#entryInput").value = words; }
+      }
       else { $("#modalStatus").textContent = "Got it. Review the words before saving."; }
     }
   };
