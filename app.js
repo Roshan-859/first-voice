@@ -12,7 +12,7 @@ const actionInfo = {
   summary: ["Daily summary", "Review today’s confirmed shop activity.", "e.g. How much did I sell today?", "◷"]
 };
 const actionType = { sale: "sale", stock: "stock", credit: "credit", supplier: "supplier_payment", expense: "expense", summary: "summary" };
-let language = localStorage.getItem("dukaan-dost-voice-language") || "hi-IN";
+let language = localStorage.getItem("dukaan-dost-voice-language") || "ta-IN";
 let interfaceLanguage = localStorage.getItem("dukaan-dost-interface-language") || "en-IN";
 let recognition = null;
 let listenTarget = "main";
@@ -285,12 +285,17 @@ function fillLanguageSelect(select, selected) {
   for (const [code, native, english] of LANGUAGES) { const option = document.createElement("option"); option.value = code; option.textContent = `${native} · ${english}`; select.append(option); }
   select.value = selected;
 }
-const languageSelect = $("#languageSelect"); fillLanguageSelect(languageSelect, LANGUAGES.some(([code]) => code === language) ? language : "hi-IN");
+const languageSelect = $("#languageSelect"); fillLanguageSelect(languageSelect, LANGUAGES.some(([code]) => code === language) ? language : "ta-IN");
 language = languageSelect.value;
+function updateVoiceHint() {
+  const selected = LANGUAGES.find(([code]) => code === language);
+  $("#micSub").textContent = `Speak in ${selected[2]} · change Voice above if needed`;
+}
+updateVoiceHint();
 languageSelect.addEventListener("change", () => {
   language = languageSelect.value; localStorage.setItem("dukaan-dost-voice-language", language);
   const selected = LANGUAGES.find(([code]) => code === language);
-  $("#micSub").textContent = `Voice input selected: ${selected[1]}`;
+  updateVoiceHint();
   toast(`Voice language set to ${selected[2]}. Browser speech support varies.`);
 });
 
