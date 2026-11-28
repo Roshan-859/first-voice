@@ -1,6 +1,6 @@
 # Dukaan Dost
 
-A mobile-first, voice-first helper for owners and family members running kirana stores in India.
+A mobile-first helper for kirana shops. Confirmed entries can be saved privately to the signed-in owner's Supabase account or locally in demo mode.
 
 ## Run locally
 
@@ -10,31 +10,39 @@ Serve this folder from localhost, then open `http://localhost:8000`:
 python3 -m http.server 8000
 ```
 
-Voice recognition and spoken replies use the browser's Web Speech support. Browser speech support and quality vary by language, device, and accent; typed entry remains available.
+Voice input and spoken replies use the browser's Web Speech APIs. Availability, recognition quality, accent handling, and language coverage vary by browser, device, and operating system. Typed entry is always available. Browser speech does not provide a guaranteed service level for any listed language.
 
-## Language choices
+## Language settings
 
-The voice selector includes all 22 languages in the Constitution of India's Eighth Schedule, plus English. It sets the browser speech recognition and text-to-speech locale. Browser support and speech quality vary by language. The current interface text is English; full translation of every screen is a next step.
+Voice language and interface language are separate settings saved in this browser. The voice selector offers English and all 22 languages in the Constitution of India's Eighth Schedule. The interface selector offers those same choices and sets RTL direction for Urdu, Kashmiri, and Sindhi. Navigation and several common action labels are translated in the included dictionaries. Other screen copy falls back to English where a translation is not yet available; contributions to complete the remaining copy are welcome.
 
-## Google sign-in and cloud database
+## Google sign-in and private cloud records
 
-The app is configured to use the Dukaan Dost Supabase project in Mumbai. Signed-in records will use Supabase Postgres; **Explore the demo shop** saves locally in this browser.
+The app uses the Supabase project already configured in `config.js`. Its browser publishable key is meant for client-side use. Never add a Supabase service-role key, Google client secret, or other private credential to this repository.
 
-1. The project URL and browser-safe publishable key are already in `config.js`. Never put a service-role key in browser code.
-2. In Supabase, open **Authentication → Providers → Google** and enable Google. Create a Web OAuth client in Google Cloud; enter its client ID and secret in Supabase. Set the Google consent screen to **External** and publish it when you want any Google account to sign in. Google's testing mode can limit access to test users.
-3. In Supabase **URL Configuration**, add your site origin and local development origin (for example, `http://localhost:8000`) to the allowed redirect URLs.
-4. Run `supabase-schema.sql` in the Supabase SQL Editor. It creates the entries table and row-level security policies so signed-in users can only read and change their own records.
-5. Reload the app and choose **Continue with Google** after completing the Google provider and database setup.
+1. In Supabase, open **Authentication → Providers → Google** and enable the provider.
+2. In Google Cloud Console, create an OAuth client with application type **Web application**. Add `http://localhost:8000` and your real HTTPS site origin as **Authorized JavaScript origins**. Add this exact **Authorized redirect URI** from the Supabase project as a redirect URI:
 
-Supabase's Google setup requires a Google OAuth web client ID and secret configured in the provider settings; the secret belongs in Supabase, never in this repository. See [Supabase Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+   `https://bjsrdolbmfuhlyqhaisw.supabase.co/auth/v1/callback`
 
-## Included
+3. Copy the OAuth client ID and secret into the Google provider settings in Supabase. Set the Google consent screen's audience to **External** and publish it when you want any Google account to sign in. While the app is in testing mode, only listed test users can sign in. Do not put the Google secret in `config.js` or Git.
+4. In Supabase **Authentication → URL Configuration**, set your deployed site origin as the **Site URL**. Add the exact local and deployed app URLs to **Redirect URLs**, for example:
 
-- Improved sign-in landing page with Google OAuth and a demo entry point
-- Voice language selector for the 22 scheduled Indian languages plus English
-- Sales, stock, udhaar, and summary actions
-- Read-back and explicit confirmation before saving
-- Local demo records or private per-user cloud records through Supabase
-- Responsive layout for mobile and desktop
+   - `http://localhost:8000/`
+   - `https://YOUR-DEPLOYED-DOMAIN/`
 
-Dashboard figures and low-stock examples are sample content. This prototype is not connected to payment rails or an inventory service.
+   Replace the second example with the real HTTPS deployment URL after hosting is configured. Do not add a made-up domain.
+5. Run `supabase-schema.sql` in the Supabase SQL Editor. It creates or upgrades `shop_entries`, enables row-level security, and restricts every read and write to the authenticated user's own rows.
+6. Reload the site and choose **Continue with Google**. The app returns to the current origin after OAuth.
+
+The Google provider setup guide is in [Supabase's Google sign-in documentation](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+
+## Records and demo mode
+
+The app supports sales, customer credit and payments, stock updates, supplier payments, expenses, and daily summaries. Voice or typed entries are shown for review first; missing amounts prompt a clarification, and saving requires an explicit confirmation. Signed-in records use Supabase RLS. Demo entries are stored in this browser's local storage and do not sync across devices.
+
+The dashboard's demo records are examples, not actual shop activity. This prototype does not connect to payment rails, an inventory service, or accounting software.
+
+## Hosting status
+
+This repository contains a static site and has no deployment configuration. Configure a static host and then add its real origin to Supabase's Site URL and Redirect URLs before using Google sign-in there.
