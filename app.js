@@ -170,19 +170,27 @@ async function saveEntry() {
 function beginListen(target = "main") {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    const msg = "Voice input isn’t available in this browser. Type your update instead.";
+    const msg = "This browser doesn’t support voice recognition here. Try the latest Chrome on a computer or Android, or type your update.";
+    if (target === "modal") $("#modalStatus").textContent = msg; else toast(msg);
+    return;
+  }
+  if (!window.isSecureContext) {
+    const msg = "Voice needs a secure website connection. Open Dukaan Dost using its https:// link, or type your update.";
     if (target === "modal") $("#modalStatus").textContent = msg; else toast(msg);
     return;
   }
   if (recognition) { recognition.stop(); recognition = null; }
   listenTarget = target; recognition = new SpeechRecognition();
   recognition.lang = language; recognition.interimResults = true; recognition.continuous = false;
+  let heardSpeech = false;
+  let speechError = "";
   if (target === "main") { $("#micButton").classList.add("listening"); $("#micLabel").textContent = "I’m listening…"; $("#transcript").textContent = ""; }
   else { $("#modalSpeak").textContent = "● Listening…"; $("#modalStatus").textContent = "I’m listening. Go ahead."; }
   recognition.onresult = (event) => {
     let words = ""; for (let i = event.resultIndex; i < event.results.length; i++) words += event.results[i][0].transcript;
     if (listenTarget === "main") $("#transcript").textContent = words; else $("#entryInput").value = words;
     if (event.results[event.results.length - 1].isFinal) {
+      heardSpeech = Boolean(words.trim());
       if (listenTarget === "main") {
         const action = detectIntent(words, "sale");
         if (action === "summary") showSummary();
@@ -192,11 +200,29 @@ function beginListen(target = "main") {
     }
   };
   recognition.onerror = (event) => {
-    const msg = event.error === "not-allowed" ? "Allow microphone access, or type your update." : "I didn’t catch that clearly. Try again or type it.";
+    const messages = {
+      "not-allowed": "Microphone access is blocked. In your browser’s site settings, allow Microphone for this website, then reload.",
+      "service-not-allowed": "This browser isn’t allowing voice recognition. Try the latest Chrome with an internet connection, or type your update.",
+      "audio-capture": "No microphone was found. Connect or select a microphone, then try again.",
+      "network": "Voice recognition needs an internet connection in this browser. Check your connection and try again.",
+      "no-speech": "I didn’t hear anything. Tap the mic and speak close to it, or type your update.",
+      "language-not-supported": "This browser may not support the selected voice language. Choose another voice language or type your update.",
+      "aborted": "Voice input stopped. Tap the mic to try again."
+    };
+    const msg = messages[event.error] || "I couldn’t hear that clearly. Check microphone permission, then try again or type your update.";
+    speechError = msg;
     if (listenTarget === "main") $("#transcript").textContent = msg; else $("#modalStatus").textContent = msg;
   };
-  recognition.onend = () => { $("#micButton").classList.remove("listening"); $("#micLabel").textContent = "Tap to talk to Dost"; $("#modalSpeak").textContent = "🎙 Speak"; recognition = null; };
-  try { recognition.start(); } catch { toast("Please wait a moment and try again."); }
+  recognition.onend = () => {
+    $("#micButton").classList.remove("listening"); $("#micLabel").textContent = "Tap to talk to Dost"; $("#modalSpeak").textContent = "🎙 Speak";
+    if (!heardSpeech && !speechError) {
+      const msg = "I didn’t hear speech. Tap the mic and speak close to it, or type your update.";
+      if (listenTarget === "main") $("#transcript").textContent = msg; else $("#modalStatus").textContent = msg;
+    }
+    recognition = null;
+  };
+  try { recognition.start(); }
+  catch { const msg = "I couldn’t start the microphone. Allow microphone access in your browser’s site settings, then reload."; if (target === "main") { $("#transcript").textContent = msg; toast(msg); } else $("#modalStatus").textContent = msg; }
 }
 function localizeNumber(value) { return Number(value || 0).toLocaleString("en-IN"); }
 function isToday(date) { return new Date(date).toDateString() === new Date().toDateString(); }

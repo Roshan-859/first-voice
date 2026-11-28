@@ -10,7 +10,7 @@ Serve this folder from localhost, then open `http://localhost:8000`:
 python3 -m http.server 8000
 ```
 
-Voice input and spoken replies use the browser's Web Speech APIs. Availability, recognition quality, accent handling, and language coverage vary by browser, device, and operating system. Typed entry is always available. Browser speech does not provide a guaranteed service level for any listed language.
+Voice input and spoken replies use the browser's Web Speech APIs. Speech recognition is not supported consistently in every browser; try the latest Chrome over the HTTPS site and allow microphone access if voice does not start. Some browsers also need internet access for recognition. Availability, recognition quality, accent handling, and language coverage vary by browser, device, and operating system. Typed entry is always available. Browser speech does not provide a guaranteed service level for any listed language.
 
 The assistant uses built-in phrase matching to identify common shop updates (sales, stock, udhaar and payments, supplier payments, expenses, and daily-summary questions) in English and several Indian languages. It extracts amounts and common quantities, then shows the interpreted entry for review and asks before saving. This is a lightweight rules-based helper, not a machine-learning model trained on shop conversations. It does not learn from user records, and it may misunderstand unfamiliar phrases; check the read-back before confirming. No AI service or external model is called.
 
