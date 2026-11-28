@@ -292,7 +292,9 @@ $("#googleSignIn").addEventListener("click", async () => {
   if (!hasSupabaseConfig) { message.textContent = "Google sign-in needs a Supabase URL and public key in config.js, then Google OAuth setup in Supabase."; return; }
   if (!supabaseClient) { message.textContent = "Connecting to your sign-in service. Please try again shortly."; return; }
   message.textContent = "Connecting to Google…";
-  const { error } = await supabaseClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+  const returnUrl = new URL(window.location.href);
+  returnUrl.search = ""; returnUrl.hash = "";
+  const { error } = await supabaseClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl.href } });
   if (error) message.textContent = `Couldn’t start Google sign-in: ${error.message}`;
 });
 $("#demoSignIn").addEventListener("click", () => {

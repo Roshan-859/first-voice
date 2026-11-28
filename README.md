@@ -21,17 +21,17 @@ Voice language and interface language are separate settings saved in this browse
 The app uses the Supabase project already configured in `config.js`. Its browser publishable key is meant for client-side use. Never add a Supabase service-role key, Google client secret, or other private credential to this repository.
 
 1. In Supabase, open **Authentication → Providers → Google** and enable the provider.
-2. In Google Cloud Console, create an OAuth client with application type **Web application**. Add `http://localhost:8000` and your real HTTPS site origin as **Authorized JavaScript origins**. Add this exact **Authorized redirect URI** from the Supabase project as a redirect URI:
+2. In Google Cloud Console, create an OAuth client with application type **Web application**. Add `http://localhost:8000` and `https://roshan-859.github.io` as **Authorized JavaScript origins**. Add this exact **Authorized redirect URI** from the Supabase project as a redirect URI:
 
    `https://bjsrdolbmfuhlyqhaisw.supabase.co/auth/v1/callback`
 
-3. Copy the OAuth client ID and secret into the Google provider settings in Supabase. Set the Google consent screen's audience to **External** and publish it when you want any Google account to sign in. While the app is in testing mode, only listed test users can sign in. Do not put the Google secret in `config.js` or Git.
-4. In Supabase **Authentication → URL Configuration**, set your deployed site origin as the **Site URL**. Add the exact local and deployed app URLs to **Redirect URLs**, for example:
+3. Copy the OAuth client ID and secret into the Google provider settings in Supabase. Set the Google consent screen's audience to **External** and publish it when you want any Google account to sign in. While the app is in testing mode, only listed test users can sign in. Google may require additional app verification for public access. Do not put the Google secret in `config.js` or Git.
+4. In Supabase **Authentication → URL Configuration**, set the deployed app URL as the **Site URL**. Add the exact local and deployed app URLs to **Redirect URLs**:
 
    - `http://localhost:8000/`
-   - `https://YOUR-DEPLOYED-DOMAIN/`
+   - `https://roshan-859.github.io/first-voice/`
 
-   Replace the second example with the real HTTPS deployment URL after hosting is configured. Do not add a made-up domain.
+   Keep the trailing slash. The app returns to this full path after Google sign-in.
 5. Run `supabase-schema.sql` in the Supabase SQL Editor. It creates or upgrades `shop_entries`, enables row-level security, and restricts every read and write to the authenticated user's own rows.
 6. Reload the site and choose **Continue with Google**. The app returns to the current origin after OAuth.
 
@@ -43,6 +43,6 @@ The app supports sales, customer credit and payments, stock updates, supplier pa
 
 The dashboard's demo records are examples, not actual shop activity. This prototype does not connect to payment rails, an inventory service, or accounting software.
 
-## Hosting status
+## Publish with GitHub Pages
 
-This repository contains a static site and has no deployment configuration. Configure a static host and then add its real origin to Supabase's Site URL and Redirect URLs before using Google sign-in there.
+The repository includes a GitHub Actions workflow that publishes the static site on pushes to `main`. In the repository, open **Settings → Pages** and set the build and deployment source to **GitHub Actions**. The expected public address is `https://roshan-859.github.io/first-voice/`. Confirm that address is live after the workflow completes, then use it in the Supabase and Google OAuth URL settings above.
