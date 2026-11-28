@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fbf9f3" />
+  <title>Privacy Policy — Dukaan Dost</title>
+  <style>
+    :root{color-scheme:light;--ink:#29251f;--muted:#6e685e;--gold:#98691c;--paper:#fbf9f3;--line:#e9dfcc;--panel:#fffefa}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{background:var(--panel);border-bottom:1px solid var(--line);padding:18px max(22px,calc((100% - 850px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{font-weight:750;text-decoration:none;color:var(--ink);letter-spacing:-.3px}.brand-mark{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:8px;border-radius:10px;background:#f5ead1;color:var(--gold)}
+    main{max-width:850px;margin:42px auto;padding:0 22px 60px}.draft{padding:14px 16px;border:1px solid #e8c977;background:#fff5d9;border-radius:12px;color:#664c19;font-size:14px}
+    h1{font-size:clamp(30px,5vw,44px);line-height:1.15;letter-spacing:-1.4px;margin:26px 0 8px}h2{font-size:21px;letter-spacing:-.3px;margin:30px 0 8px}p,ul{color:var(--muted)}li{margin:5px 0}a{color:#815b1d}small{color:#8b8375}
+    .updated{font-size:13px}footer{border-top:1px solid var(--line);padding-top:18px;margin-top:34px;font-size:13px}
+    @media(max-width:600px){header{padding:14px 18px}main{margin:26px auto;padding:0 18px 40px}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="./"><span class="brand-mark">द</span>Dukaan Dost</a><small>Privacy</small></header>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: 28 November 2026</p>
+    <p>Dukaan Dost helps shop owners keep shop records. This notice explains what information the app handles and how it is used.</p>
+
+    <h2>Information the app handles</h2>
+    <ul>
+      <li><strong>Sign-in information:</strong> If you use Google sign-in, the app receives your basic profile information, such as your name and email address, through Supabase Auth.</li>
+      <li><strong>Shop records:</strong> Entries you confirm can include the record type, the words you entered or dictated, amount, item or party details when detected, and the time of the entry.</li>
+      <li><strong>Voice input:</strong> When you choose voice entry, your browser's speech-recognition feature processes audio to produce text. Dukaan Dost saves the confirmed text, not an audio recording. Audio processing is provided by your browser or its speech service and is subject to that provider's privacy terms.</li>
+      <li><strong>Browser storage:</strong> Demo records, demo sign-in state, and your voice and interface language choices are stored in this browser. They do not sync across devices.</li>
+    </ul>
+
+    <h2>How information is used</h2>
+    <p>Information is used to sign you in, save and show your shop records, prepare summaries, remember your language choices, and operate the app. The app does not connect to payment rails or an inventory service.</p>
+
+    <h2>Where information is stored</h2>
+    <p>Demo-mode information stays in this browser until its site data is cleared. When cloud storage is enabled, account and shop records are handled by Supabase. Shop records are associated with the signed-in account. The project owner must apply and verify the included Supabase row-level security migration before using cloud storage for real shop information.</p>
+
+    <h2>Service providers</h2>
+    <p>The app relies on Google for sign-in, Supabase for authentication and cloud database services, GitHub Pages for website hosting, jsDelivr to load the Supabase browser library, Google Fonts for typefaces, and your browser's speech service if you use voice input. These providers may process technical information as described in their own privacy notices.</p>
+
+    <h2>Retention and deletion</h2>
+    <p>Demo information remains in the browser until you clear the browser's site data. Cloud records remain in the Supabase project until the project owner removes them or the associated account is deleted. The app currently does not include a self-service button to delete individual records. Contact the app operator through the support email shown on the Google sign-in screen for privacy questions or deletion requests.</p>
+
+    <h2>Your choices</h2>
+    <p>You can use typed entry instead of voice input, use demo mode instead of cloud storage, and clear demo data by clearing this site's data in your browser. Avoid entering sensitive personal information that is not needed for shop recordkeeping.</p>
+
+    <h2>Changes to this notice</h2>
+    <p>This notice may be updated as Dukaan Dost changes. The date at the top shows when it was last revised.</p>
+    <footer><a href="./">Return to Dukaan Dost</a></footer>
+  </main>
+</body>
+</html>
